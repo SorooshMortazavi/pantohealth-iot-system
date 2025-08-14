@@ -1,0 +1,51 @@
+services:
+  mongo:
+    image: mongo:7
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo-data:/data/db
+  rabbitmq:
+    image: rabbitmq:3-management
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile.api
+    environment:
+      - MONGODB_URI=mongodb://mongo:27017/pantohealth
+      - RABBITMQ_URI=amqp://guest:guest@rabbitmq:5672
+      - XRAY_QUEUE=xray.queue
+      - PORT=3000
+    depends_on:
+      - mongo
+      - rabbitmq
+    ports:
+      - "3000:3000"
+  consumer:
+    build:
+      context: .
+      dockerfile: Dockerfile.consumer
+    environment:
+      - MONGODB_URI=mongodb://mongo:27017/pantohealth
+      - RABBITMQ_URI=amqp://guest:guest@rabbitmq:5672
+      - XRAY_QUEUE=xray.queue
+    depends_on:
+      - mongo
+      - rabbitmq
+  producer:
+    build:
+      context: .
+      dockerfile: Dockerfile.producer
+    environment:
+      - RABBITMQ_URI=amqp://guest:guest@rabbitmq:5672
+      - XRAY_QUEUE=xray.queue
+      - PRODUCER_PORT=3002
+    depends_on:
+      - rabbitmq
+    ports:
+      - "3002:3002"
+volumes:
+  mongo-data:
